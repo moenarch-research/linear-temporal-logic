@@ -4,6 +4,8 @@
 
 Propositional linear temporal logic (LTL) on infinite traces, in Lean 4 on top of Mathlib.
 
+**[Tour with examples](https://moenarch-research.github.io/linear-temporal-logic/)** · [all definitions and theorems](https://moenarch-research.github.io/linear-temporal-logic/reference/)
+
 ## Contents
 
 | Module | What it covers |
@@ -45,6 +47,16 @@ Time is `ℕ`, and there are no past operators. Missing are:
 * a proof calculus;
 * the converse of stutter invariance (Peled and Wilke): a stutter invariant formula is equivalent to one without “next”;
 * a characterisation of the formulas that express safety properties. Only one direction is proved: a negation normal form without “until” is enough.
+
+## Related work
+
+* [verse-lab/Lasso](https://github.com/verse-lab/Lasso) has what is missing here: a verified translation of formulas to automata, model checking of systems, and a decision procedure for satisfiability. A translation to Büchi automata is also proved correct in [formal-papers](https://github.com/google-deepmind/formal-papers) and in [kuruczgy/lean-model-checking](https://github.com/kuruczgy/lean-model-checking).
+* [verse-lab/Lentil](https://github.com/verse-lab/Lentil) is a proof mode for carrying out proofs in temporal logic, and [LeanLTL](https://github.com/UCSCFormalMethods/LeanLTL) a framework that also covers finite traces.
+* [floatshadow/mepy](https://github.com/floatshadow/mepy) proves the laws of the operators and their fixed points as well, and also treats finite traces and the translation to the modal μ-calculus. The documentation is in Chinese.
+* The decomposition into safety and liveness is also proved in [cslib](https://github.com/leanprover/cslib), with the topological reading, and in kuruczgy/lean-model-checking.
+* Stutter invariance of formulas without “next” is also proved in [formal-papers-2021](https://github.com/google-deepmind/formal-papers-2021), for *A case study on parametric verification of failure detectors* (arXiv 2112.08826).
+
+This library collects the laws of the logic, normal forms, stuttering and safety in one place, and links them: “next” is shown not to be definable, and safety is read off the normal form. Its decision procedure is small and only checks a given lasso.
 
 ## Checks
 
