@@ -1,0 +1,26 @@
+name = "LinearTemporalLogic"
+version = "0.1.0"
+description = "Linear temporal logic on infinite traces"
+keywords = ["logic", "temporal logic", "LTL", "model checking", "safety and liveness"]
+homepage = "https://github.com/moenarch-research/linear-temporal-logic"
+license = "Apache-2.0"
+licenseFiles = ["LICENSE"]
+defaultTargets = ["LinearTemporalLogic"]
+testDriver = "LinearTemporalLogicTest"
+lintDriver = "batteries/runLinter"
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "LinearTemporalLogic"
+
+[[lean_lib]]
+name = "LinearTemporalLogicTest"
+globs = ["LinearTemporalLogicTest.+"]
