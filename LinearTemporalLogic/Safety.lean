@@ -77,9 +77,11 @@ theorem isLiveness_iff_forall_list [Nonempty α] :
 def safetyClosure (P : Set (ℕ → α)) : Set (ℕ → α) :=
   {σ | ∀ n, ∃ τ ∈ P, AgreeBefore n σ τ}
 
+/-- A property is contained in its safety closure. -/
 theorem subset_safetyClosure : P ⊆ safetyClosure P :=
   fun σ hσ _ => ⟨σ, hσ, fun _ _ => rfl⟩
 
+/-- The safety closure is monotone. -/
 theorem safetyClosure_mono (h : P ⊆ Q) : safetyClosure P ⊆ safetyClosure Q :=
   fun _ hσ n => (hσ n).imp fun _ hτ => ⟨h hτ.1, hτ.2⟩
 
@@ -95,6 +97,7 @@ theorem isSafety_iff_safetyClosure_subset : IsSafety P ↔ safetyClosure P ⊆ P
     by_contra! hcon
     exact hσ (h fun n => (hcon n).imp fun _ => And.symm)
 
+/-- `P` is a liveness property if and only if its safety closure contains every sequence. -/
 theorem isLiveness_iff_safetyClosure_eq_univ : IsLiveness P ↔ safetyClosure P = Set.univ := by
   rw [Set.eq_univ_iff_forall]; rfl
 
@@ -132,6 +135,7 @@ theorem IsSafety.eq_univ_of_isLiveness (hs : IsSafety P) (hl : IsLiveness P) : P
   Set.univ_subset_iff.mp <|
     isLiveness_iff_safetyClosure_eq_univ.mp hl ▸ isSafety_iff_safetyClosure_subset.mp hs
 
+/-- The intersection of two safety properties is a safety property. -/
 theorem IsSafety.inter (hP : IsSafety P) (hQ : IsSafety Q) : IsSafety (P ∩ Q) := by
   intro σ hσ
   by_cases h : σ ∈ P
@@ -140,6 +144,7 @@ theorem IsSafety.inter (hP : IsSafety P) (hQ : IsSafety Q) : IsSafety (P ∩ Q) 
   · obtain ⟨n, hn⟩ := hP σ h
     exact ⟨n, fun τ hτ hτ' => hn τ hτ hτ'.1⟩
 
+/-- Whatever contains a liveness property is a liveness property. -/
 theorem IsLiveness.mono (hP : IsLiveness P) (h : P ⊆ Q) : IsLiveness Q :=
   fun σ n => (hP σ n).imp fun _ hτ => ⟨h hτ.1, hτ.2⟩
 

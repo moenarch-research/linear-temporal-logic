@@ -85,6 +85,7 @@ theorem fold_of_lt {n : ℕ} (h : n < L.length) : L.fold n = n := by
   · rw [Nat.mod_eq_of_lt (by omega)]
     omega
 
+/-- After the stem, the position that is read repeats with the length of the loop. -/
 theorem fold_add_loop {n : ℕ} (h : L.stem.length ≤ n) :
     L.fold (n + L.loop.length) = L.fold n := by
   unfold fold

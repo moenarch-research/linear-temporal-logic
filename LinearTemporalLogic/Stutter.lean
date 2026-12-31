@@ -93,6 +93,8 @@ theorem eq_of_lt_nextChange {i k : ℕ} (hik : i ≤ k) (hk : k < nextChange σ 
   rw [nextChange, dite_eq_left h] at hk
   exact Nat.find_min h hk ⟨hlt, hne⟩
 
+/-- The next change after `i` is at `j`, if the letter at `j` is different and all letters from `i`
+until then are the same. -/
 theorem nextChange_eq {i j : ℕ} (hij : i < j) (hj : σ j ≠ σ i)
     (h : ∀ k, i ≤ k → k < j → σ k = σ i) : nextChange σ i = j := by
   apply le_antisymm
@@ -189,12 +191,15 @@ theorem stutterEquiv_iff_destutter_eq : StutterEquiv σ τ ↔ destutter σ = de
     rw [eq_of_lt_nextChange hk hk', eq_of_lt_nextChange hl hl']
     exact congrFun h n
 
+/-- Stutter equivalence is reflexive. -/
 theorem StutterEquiv.refl (σ : ℕ → α) : StutterEquiv σ σ :=
   stutterEquiv_iff_destutter_eq.mpr rfl
 
+/-- Stutter equivalence is symmetric. -/
 theorem StutterEquiv.symm (h : StutterEquiv σ τ) : StutterEquiv τ σ :=
   stutterEquiv_iff_destutter_eq.mpr (stutterEquiv_iff_destutter_eq.mp h).symm
 
+/-- Stutter equivalence is transitive. -/
 theorem StutterEquiv.trans (h : StutterEquiv σ τ) (h' : StutterEquiv τ υ) : StutterEquiv σ υ :=
   stutterEquiv_iff_destutter_eq.mpr
     ((stutterEquiv_iff_destutter_eq.mp h).trans (stutterEquiv_iff_destutter_eq.mp h'))

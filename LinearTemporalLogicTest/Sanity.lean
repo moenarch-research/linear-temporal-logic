@@ -124,6 +124,46 @@ example : (untilStep (truthSet constant.trace p) (truthSet constant.trace q)).lf
 example : Entails (.untl p q) (p.weakUntil q) :=
   untl_entails_of_expansion (equivalent_iff_entails.mp (weakUntil_expansion p q)).2
 
+/-- One application of the expansion laws. With the goal `{0, 1, 2, 3}`, the releasing set `{2}` and
+the later positions `{5}`, "release" keeps 2 only. "Until" adds what can wait for a later
+position. -/
+example (i : ℕ) : (i ∈ releaseStep {2} {0, 1, 2, 3} {5} ↔ i = 2) ∧
+    (i ∈ releaseStep ∅ {0, 1, 2, 3} {1, 3, 9} ↔ i = 0 ∨ i = 2) ∧
+    (i ∈ untilStep {1, 7} {4} {2, 9} ↔ i = 1 ∨ i = 4) := by
+  simp only [mem_releaseStep, mem_untilStep, Set.mem_insert_iff, Set.mem_singleton_iff,
+    Set.mem_empty_iff_false, false_or]
+  refine ⟨?_, ?_, ?_⟩ <;> omega
+
+/-- The two expansion laws are dual, as "release" and "until" are. -/
+theorem releaseStep_eq_compl (A B X : Set ℕ) : releaseStep A B X = (untilStep Aᶜ Bᶜ Xᶜ)ᶜ := by
+  ext i
+  simp only [mem_releaseStep, Set.mem_compl_iff, mem_untilStep]
+  tauto
+
+/-- The expansion law of "release" has several solutions as well. "Release" is the greatest one:
+with `p` for ever and never released, everything against nothing. -/
+example : (releaseStep (truthSet constant.trace q) (truthSet constant.trace p)).lfp = ∅ ∧
+    (releaseStep (truthSet constant.trace q) (truthSet constant.trace p)).gfp = Set.univ := by
+  have hp : ∀ k, Holds constant.trace k p := fun k => by
+    simpa using holds_always.mp (show Holds constant.trace 0 p.always by decide) k k.zero_le
+  have hq : ∀ k, ¬ Holds constant.trace k q := fun k => by
+    simpa using holds_always.mp (show Holds constant.trace 0 q.neg.always by decide) k k.zero_le
+  constructor
+  · refine Set.subset_empty_iff.mp (OrderHom.lfp_le _ fun i hi => ?_)
+    exact hi.2.elim (fun h => hq i h) id
+  · exact Set.univ_subset_iff.mp (OrderHom.le_gfp _ fun i _ => ⟨hp i, .inr trivial⟩)
+
+/-! ### Size -/
+
+/-- The size counts connectives and atoms with repetition. The abbreviations are counted as they are
+written out: `p ∧ q` is `(p → (q → ⊥)) → ⊥`. -/
+example : (Formula.untl p (.next q)).size = 4 ∧ (Formula.imp p p).size = 3 ∧
+    (p.conj q).size = 7 := by decide
+
+/-- In a normal form a negated atom counts once, and so does a conjunction. -/
+example : (NNF.conj (.pos 0) (.neg 1) : NNF Atoms).size = 3 ∧
+    (NNF.release (.neg 0) (.next .verum) : NNF Atoms).size = 4 := by decide
+
 /-! ### Stuttering -/
 
 /-- "Next" is needed for the difference: these stutter equivalent traces disagree on `X q`. -/
@@ -137,6 +177,64 @@ example : ¬ StutterEquiv (fun _ => 0) (fun k : ℕ => if k = 0 then 0 else 1) :
   have h₁ := h 1 (f 1) (g 1) le_rfl (hf (by omega)) le_rfl (hg (by omega))
   have : g 0 < g 1 := hg (by omega)
   simp [show g 1 ≠ 0 by omega] at h₁
+
+/-- The sequence `0 0 1 1 1 0 0 0 …`: two blocks and then zeros for ever. -/
+def blocks (n : ℕ) : ℕ := if 2 ≤ n ∧ n < 5 then 1 else 0
+
+/-- The next change is the beginning of the next block, from everywhere inside a block. After the
+last change it is the next position. -/
+theorem nextChange_blocks : nextChange blocks 0 = 2 ∧ nextChange blocks 1 = 2 ∧
+    nextChange blocks 2 = 5 ∧ ∀ i, 5 ≤ i → nextChange blocks i = i + 1 := by
+  refine ⟨nextChange_eq (by decide) (by decide) fun k _ hk => ?_,
+    nextChange_eq (by decide) (by decide) fun k _ hk => ?_,
+    nextChange_eq (by decide) (by decide) fun k hk hk' => ?_, fun i hi => ?_⟩
+  · simp [blocks, show ¬ 2 ≤ k by omega]
+  · simp [blocks, show ¬ 2 ≤ k by omega]
+  · simp [blocks, hk, hk']
+  · refine dite_eq_right ?_
+    rintro ⟨j, hj, h⟩
+    simp [blocks, show ¬ j < 5 by omega, show ¬ i < 5 by omega] at h
+
+/-- The positions that remain are the beginnings of the blocks, and then every position. -/
+theorem changePos_blocks : changePos blocks 0 = 0 ∧ changePos blocks 1 = 2 ∧
+    ∀ n, changePos blocks (n + 2) = n + 5 := by
+  obtain ⟨h₀, -, h₂, h₅⟩ := nextChange_blocks
+  have h1 : changePos blocks 1 = 2 := (changePos_succ _ 0).trans h₀
+  refine ⟨rfl, h1, fun n => ?_⟩
+  induction n with
+  | zero => rw [changePos_succ, h1, h₂]
+  | succ n ih => rw [changePos_succ, ih, h₅ _ (by omega)]
+
+/-- Without repetitions the sequence is `0 1 0 0 0 …`. -/
+example : destutter blocks = fun n => if n = 1 then 1 else 0 := by
+  obtain ⟨h₀, h₁, h₂⟩ := changePos_blocks
+  funext n
+  rcases n with _ | _ | n
+  · rw [destutter, h₀]; rfl
+  · rw [destutter, h₁]; rfl
+  · rw [destutter, h₂]
+    simp [blocks]
+
+/-- **What `destutter` is for**: the result is stutter equivalent to the sequence … -/
+theorem stutterEquiv_destutter {α : Type*} (σ : ℕ → α) : StutterEquiv σ (destutter σ) :=
+  ⟨changePos σ, id, strictMono_changePos σ, strictMono_id, rfl, rfl, fun n k l h₁ h₂ h₃ h₄ => by
+    obtain rfl : l = n := Nat.le_antisymm (Nat.lt_succ_iff.mp h₄) h₃
+    exact eq_of_lt_nextChange h₁ (changePos_succ σ l ▸ h₂)⟩
+
+/-- … and has two equal letters in a row only if the sequence is constant from there on. -/
+theorem eq_of_destutter_eq {α : Type*} (σ : ℕ → α) (n : ℕ)
+    (h : destutter σ (n + 1) = destutter σ n) : ∀ j, changePos σ n ≤ j → σ j = destutter σ n := by
+  intro j hj
+  by_contra hne
+  have hex : ∃ j, changePos σ n < j ∧ σ j ≠ σ (changePos σ n) :=
+    ⟨j, lt_of_le_of_ne hj (by rintro rfl; exact hne rfl), hne⟩
+  classical
+  rw [destutter, changePos_succ, nextChange, dite_eq_left hex] at h
+  exact (Nat.find_spec hex).2 h
+
+/-- Removing repetitions twice is the same as once. -/
+example (σ : ℕ → ℕ) : destutter (destutter σ) = destutter σ :=
+  (stutterEquiv_iff_destutter_eq.mp (stutterEquiv_destutter σ)).symm
 
 example : p.NextFree ∧ ¬ (p.disj (.next q)).NextFree := by decide
 
@@ -181,6 +279,43 @@ example : ¬ IsSafety (language p.eventually) := fun h => by
 example : ¬ IsLiveness (language (eventually (Atom := Atoms) .falsum)) := fun h => by
   obtain ⟨τ, hτ, -⟩ := h (fun _ => ∅) 0
   simp at hτ
+
+/-- **The safety closure of "until" is "weak until"**: what is lost is the promise that the goal is
+reached at some time. -/
+theorem safetyClosure_untl :
+    safetyClosure (language (.untl p q)) = language (p.weakUntil q) := by
+  ext σ
+  change _ ↔ Holds σ 0 _
+  rw [holds_weakUntil]
+  constructor
+  · intro h
+    by_contra hcon
+    rw [not_or] at hcon
+    obtain ⟨hU, hG⟩ := hcon
+    refine hG fun k _ => ?_
+    induction k using Nat.strongRecOn with
+    | ind k ih =>
+      obtain ⟨τ, ⟨m, -, hm, hbefore⟩, hτ⟩ := h (k + 1)
+      by_cases hmk : m ≤ k
+      · refine (hU ⟨m, m.zero_le, ?_, fun j _ hj => ih j (by omega) j.zero_le⟩).elim
+        have := hτ m (by omega)
+        rwa [holds_atom, this] at hm
+      · have h₁ := hbefore k k.zero_le (by omega)
+        have h₂ := hτ k (by omega)
+        rwa [holds_atom, h₂] at h₁
+  · rintro (h | h) n
+    · exact ⟨σ, h, fun _ _ => rfl⟩
+    · refine ⟨fun i => if i < n then σ i else {1}, ⟨n, n.zero_le, by simp, fun j _ hj => ?_⟩,
+        fun i hi => by simp [hi]⟩
+      simpa [hj] using h j j.zero_le
+
+/-- The closure of a liveness property is everything, and that of a safety property is itself. -/
+example : safetyClosure (language p.eventually) = Set.univ ∧
+    safetyClosure (language (p.weakUntil q)) = language (p.weakUntil q) := by
+  refine ⟨isLiveness_iff_safetyClosure_eq_univ.mp
+    (isLiveness_eventually ⟨constant.trace, by decide⟩), ?_⟩
+  exact (isSafety_iff_safetyClosure_subset.mp
+    (safetyClosure_untl ▸ isSafety_safetyClosure _)).antisymm subset_safetyClosure
 
 /-! ### Lassos -/
 

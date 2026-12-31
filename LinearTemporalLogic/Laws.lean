@@ -50,15 +50,19 @@ variable {Atom : Type*} (φ ψ χ : Formula Atom)
 /-- `X` is its own dual: there is exactly one next position. -/
 theorem neg_next : Equivalent (neg (.next φ)) (.next φ.neg) := rfl
 
+/-- `¬F φ` is equivalent to `G ¬φ`. -/
 theorem neg_eventually : Equivalent φ.eventually.neg φ.neg.always := by
   simp [equivalent_iff]
 
+/-- `¬G φ` is equivalent to `F ¬φ`. -/
 theorem neg_always : Equivalent φ.always.neg φ.neg.eventually := by
   simp [equivalent_iff]
 
+/-- `¬(φ U ψ)` is equivalent to `¬φ R ¬ψ`. -/
 theorem neg_untl : Equivalent (neg (.untl φ ψ)) (φ.neg.release ψ.neg) := by
   simp [equivalent_iff, release, holds_untl]
 
+/-- `¬(φ R ψ)` is equivalent to `¬φ U ¬ψ`. -/
 theorem neg_release : Equivalent (φ.release ψ).neg (.untl φ.neg ψ.neg) := by
   simp [equivalent_iff, release]
 
@@ -88,6 +92,8 @@ theorem neg_untl_weakUntil :
 
 /-! ### Expansion laws -/
 
+/-- The expansion law of "until" at a position: `ψ` holds now, or `φ` holds now and `φ U ψ` at the
+next position. -/
 theorem holds_untl_iff_expansion {σ : Trace Atom} {i : ℕ} :
     Holds σ i (.untl φ ψ) ↔ Holds σ i ψ ∨ Holds σ i φ ∧ Holds σ (i + 1) (.untl φ ψ) := by
   constructor
@@ -295,11 +301,13 @@ theorem always_equivalent_release : Equivalent φ.always (release .falsum φ) :=
 
 /-! ### Absorption and distribution -/
 
+/-- `F F φ` is equivalent to `F φ`. -/
 theorem eventually_eventually : Equivalent φ.eventually.eventually φ.eventually :=
   equivalent_iff.mpr fun σ i => by
     simp only [holds_eventually]
     exact ⟨fun ⟨_, hk, l, hl, h⟩ => ⟨l, hk.trans hl, h⟩, fun ⟨k, hk, h⟩ => ⟨k, hk, k, le_rfl, h⟩⟩
 
+/-- `G G φ` is equivalent to `G φ`. -/
 theorem always_always : Equivalent φ.always.always φ.always :=
   equivalent_iff.mpr fun σ i => by
     simp only [holds_always]
@@ -313,6 +321,7 @@ theorem untl_untl : Equivalent (.untl φ (.untl φ ψ)) (.untl φ ψ) := by
     exact h.elim id fun h => (holds_untl_iff_expansion φ ψ).mpr (.inr h)
   · exact entails_iff.mpr fun σ i h => ⟨i, le_rfl, h, fun j _ _ => by omega⟩
 
+/-- "Next" distributes over "until". -/
 theorem next_untl : Equivalent (.next (.untl φ ψ)) (.untl (.next φ) (.next ψ)) :=
   equivalent_iff.mpr fun σ i => by
     simp only [holds_next, holds_untl]
@@ -325,9 +334,11 @@ theorem next_untl : Equivalent (.next (.untl φ ψ)) (.untl (.next φ) (.next ψ
       obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ j by omega)
       exact h j (by omega) (by omega)
 
+/-- `F` distributes over disjunction. -/
 theorem eventually_disj : Equivalent (φ.disj ψ).eventually (φ.eventually.disj ψ.eventually) :=
   equivalent_iff.mpr fun σ i => by simp [and_or_left, exists_or]
 
+/-- `G` distributes over conjunction. -/
 theorem always_conj : Equivalent (φ.conj ψ).always (φ.always.conj ψ.always) :=
   equivalent_iff.mpr fun σ i => by simp [imp_and, forall_and]
 
