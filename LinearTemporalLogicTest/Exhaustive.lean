@@ -62,6 +62,20 @@ example : ((formulas 1).all fun φ => agree small φ.nnf.toFormula φ) = true :=
 
 #guard (formulas 2).all fun φ => agree small φ.nnf.toFormula φ
 
+/-- The nodes of the syntax tree, as the list of the formulas at them. -/
+def occurrences : Formula Unit → List (Formula Unit)
+  | .atom a => [.atom a]
+  | .falsum => [.falsum]
+  | .imp φ ψ => .imp φ ψ :: (occurrences φ ++ occurrences ψ)
+  | .next φ => .next φ :: occurrences φ
+  | .untl φ ψ => .untl φ ψ :: (occurrences φ ++ occurrences ψ)
+
+/-- The size is the number of nodes, and the normal form has the same size. -/
+example : ((formulas 1).all fun φ => φ.size == (occurrences φ).length && φ.nnf.size == φ.size) =
+    true := by decide +kernel
+
+#guard (formulas 2).all fun φ => φ.size == (occurrences φ).length && φ.nnf.size == φ.size
+
 /-- `p` and `q` over two atoms. -/
 abbrev p : Formula Bool := .atom false
 

@@ -119,6 +119,7 @@ def Formula.nnf : Formula Atom → NNF Atom
   | .next φ => .next φ.nnf
   | .untl φ ψ => .untl φ.nnf ψ.nnf
 
+/-- The negation normal form is true at the same positions as the formula. -/
 theorem Formula.holds_nnf (φ : Formula Atom) (σ : Trace Atom) (i : ℕ) :
     Holds σ i φ.nnf.toFormula ↔ Holds σ i φ := by
   induction φ generalizing i with

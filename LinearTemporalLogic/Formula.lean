@@ -135,6 +135,8 @@ variable {σ : Trace Atom} {i : ℕ} {φ ψ : Formula Atom}
 
 @[simp] theorem holds_next : Holds σ i (.next φ) ↔ Holds σ (i + 1) φ := Iff.rfl
 
+/-- The truth condition of `φ U ψ`: `ψ` holds at some position from `i` on, and `φ` at all positions
+from `i` until then. -/
 theorem holds_untl :
     Holds σ i (.untl φ ψ) ↔ ∃ k, i ≤ k ∧ Holds σ k ψ ∧ ∀ j, i ≤ j → j < k → Holds σ j φ :=
   Iff.rfl
@@ -161,6 +163,7 @@ theorem holds_release :
   simp only [release, holds_neg, holds_untl, not_exists, not_and, not_forall, not_not]
   exact forall₂_congr fun k _ => by rw [or_iff_not_imp_left]; simp [and_left_comm]
 
+/-- `φ W ψ` holds if and only if `φ U ψ` does or `φ` holds from `i` on for ever. -/
 theorem holds_weakUntil :
     Holds σ i (φ.weakUntil ψ) ↔ Holds σ i (.untl φ ψ) ∨ ∀ k, i ≤ k → Holds σ k φ := by
   simp [weakUntil]
@@ -193,6 +196,8 @@ def language (φ : Formula Atom) : Set (Trace Atom) := {σ | Holds σ 0 φ}
 @[simp] theorem mem_language {σ : Trace Atom} {φ : Formula Atom} :
     σ ∈ language φ ↔ Holds σ 0 φ := Iff.rfl
 
+/-- A formula is true at position `n` of a trace if and only if the suffix from `n` on belongs to
+its language. -/
 theorem suffix_mem_language {σ : Trace Atom} {n : ℕ} {φ : Formula Atom} :
     suffix σ n ∈ language φ ↔ Holds σ n φ := holds_suffix
 
@@ -227,6 +232,7 @@ theorem Equivalent.symm (h : Equivalent φ ψ) : Equivalent ψ φ := Eq.symm h
 theorem Equivalent.trans (h : Equivalent φ ψ) (h' : Equivalent ψ χ) : Equivalent φ χ :=
   Eq.trans h h'
 
+/-- Two formulas are equivalent if and only if each entails the other. -/
 theorem equivalent_iff_entails : Equivalent φ ψ ↔ Entails φ ψ ∧ Entails ψ φ :=
   Set.Subset.antisymm_iff
 
